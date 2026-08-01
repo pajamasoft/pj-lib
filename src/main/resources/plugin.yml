@@ -1,0 +1,6 @@
+name: pj-lib
+version: '${version}'
+
+main: net.pajamasoft.pjLib.PJLib
+api-version: '26.2'
+load: POSTWORLD
