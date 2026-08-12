@@ -3,11 +3,13 @@ package net.pajamasoft.pjLib;
 import org.bukkit.*;
 import org.bukkit.block.Biome;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -212,7 +214,7 @@ public final class PJLib {
         for(int i=0;i<str.length();i++){
             if(str.charAt(i) == '_') {
                 newstr += ' ';
-                if(str.length()<i+1) {
+                if(i+1 < str.length()) {
                     i++;
                     newstr += (str.charAt(i) + "").toUpperCase();
                 }
@@ -262,5 +264,68 @@ public final class PJLib {
             for(double y=0;y<=1;y+=(1F/inc))
                 for(double z=0;z<=1;z+=(1F/inc))
                     corner.getWorld().spawnParticle(p,new Location(corner.getWorld(),corner.getX()+x,corner.getY()+y,corner.getZ()+z),0);
+    }
+
+    public static String getPowerFormat(int num, String units){
+        String str = "";
+        if(num>=1000000){
+            str = ""+((double)num)/1000000.0;
+            str = str.substring(0,str.indexOf('.')+3)+"M"+units; // ie 1.15M
+        }
+        else if(num>=1000){
+            str = ""+((double)num)/1000.0;
+            int x = str.indexOf('.')+3;
+            if(str.indexOf('.')==-1)
+                x = str.length();
+            if(str.indexOf('.')+3>=str.length())
+                x = str.length();
+            str = str.substring(0,x)+"k"+units; // ie 123.54km
+        }
+        else str = ""+num+units;
+        return str;
+    }
+
+    public static String getPercentage(int numerator, int denominator){
+        return ""+(int)((100.0*numerator)/denominator);
+    }
+
+    public static String getCommaNumeral(Integer num){
+        String str = num.toString(); // 1234 -> 1,234
+        String copy = ""; // ""
+        for(int i=0;i<str.length();i++) {
+            copy = str.charAt(str.length()-i-1) + copy;
+            if ((i-2) % 3 == 0 && i != str.length()-1)
+                copy = ","+copy;
+        }
+        return copy;
+    }
+
+    public static void addToInventorySafe(Player p, ItemStack item){
+        Inventory inv = p.getInventory();
+        if(inv.firstEmpty() > -1){
+            inv.addItem(item);
+        }
+        else {
+            p.getWorld().dropItem(p.getLocation(), item);
+            p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_SPLASH_HIGH_SPEED, 0.5F, 1);
+        }
+    }
+
+    public static List<String> fitToLines(String str){
+        int max_length = 30;
+        if(str.length() < max_length)
+            return Collections.singletonList(str);
+        List<String> fitted = new ArrayList<>();
+        String temp = "";
+        String[] split = str.split(" ");
+        for(String s:split){
+            temp += s + " ";
+            if(temp.length()>max_length){
+                fitted.add(temp);
+                temp = "";
+            }
+        }
+
+        return fitted;
     }
 }
