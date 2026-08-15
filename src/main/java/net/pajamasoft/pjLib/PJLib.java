@@ -8,6 +8,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -325,7 +327,22 @@ public final class PJLib {
                 temp = "";
             }
         }
+        if(!temp.isEmpty() && !temp.equals(" "))
+            fitted.add(temp);
 
         return fitted;
+    }
+
+    public static void mergePotionEffect(Player p, PotionEffectType type, int duration, int level){
+        int time = 0;
+        int amp = level;
+        if(p.hasPotionEffect(type)){
+            PotionEffect potion = p.getPotionEffect(type);
+            amp =  potion.getAmplifier();
+            if(potion.isInfinite())
+                p.addPotionEffect(new PotionEffect(type, PotionEffect.INFINITE_DURATION, amp,false,false));
+            else time = potion.getDuration();
+        }
+        p.addPotionEffect(new PotionEffect(type, duration + time, Math.max(amp, level),false,false));
     }
 }
