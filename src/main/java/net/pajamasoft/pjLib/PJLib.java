@@ -2,22 +2,30 @@ package net.pajamasoft.pjLib;
 
 import org.bukkit.*;
 import org.bukkit.block.Biome;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.banner.Pattern;
+import org.bukkit.block.banner.PatternType;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.BannerMeta;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 public final class PJLib {
 
+    public static final List<BlockFace> faces = Arrays.asList(BlockFace.UP,BlockFace.DOWN,BlockFace.NORTH,BlockFace.EAST,BlockFace.SOUTH,BlockFace.WEST);
+
+    public static ItemStack newItem(Material mat, String name){
+        return newItem(mat,name,"");
+    }
     public static ItemStack newItem(Material mat, String name, String lore){
         return newItem(mat,name, Collections.singletonList(lore),1);
     }
@@ -143,11 +151,6 @@ public final class PJLib {
 
     public static ItemStack getWindow(DyeColor color){
         return newItem(getPaneColor(color),getTextColor(color)+"§lWindow","§8Window color: "+getTextColor(color)+format(color.name()));
-    }
-
-    public static void sendError(Player p, String error){
-        p.sendMessage("§c"+error);
-        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS,1,1);
     }
 
     public static String getTextColor(DyeColor color){
@@ -345,4 +348,247 @@ public final class PJLib {
         }
         p.addPotionEffect(new PotionEffect(type, duration + time, Math.max(amp, level),false,false));
     }
+
+    public static List<Integer> getCenteredIndexes(int amount){
+        List<Integer> indexed = new ArrayList<>();
+        int rows = (amount - 1) / 9;
+
+        for(int x = 0;x<=rows;x++) {
+            int adjusted = Math.min(amount, 9);
+            int even = 0;
+            int center = 22 + 9*x;
+            if(adjusted % 2 == 0)
+                even = 1;
+            for (int i = center - adjusted / 2; i < center + adjusted / 2 - even + 1; i++)
+                indexed.add(i);
+            amount -= 9;
+        }
+
+        return indexed;
+    }
+
+    public static List<Block> getAllRelative(Block b){
+        List<Block> relative = new ArrayList<>();
+        for(BlockFace face:faces)
+            relative.add(b.getRelative(face));
+        return relative;
+    }
+
+    public static double getRandomDistribution(double base, double variance, int rarity){
+        double range = variance * base * 0.6;
+        double shift = variance * base * 0.4 * (rarity/4.0);
+        return range*(2*Math.random()-1) + base + shift;
+    }
+
+    public static int countItem(Inventory inv, Material type){
+        int count = 0;
+        for(ItemStack item:inv)
+            if(item!=null)
+                if(item.getType().equals(type)) {
+                    count += item.getAmount();
+                }
+        return count;
+    }
+
+    public static int countItem(Inventory inv, Material type, int amount){
+        double count = countItem(inv,type);
+        return (int)(count/amount)*amount;
+    }
+
+    public static DyeColor randomDye(){
+        List<DyeColor> dyes = Arrays.asList(DyeColor.MAGENTA,DyeColor.BLACK,DyeColor.BROWN,DyeColor.BLUE,DyeColor.CYAN,DyeColor.GRAY,
+                DyeColor.GREEN,DyeColor.LIGHT_BLUE,DyeColor.LIGHT_GRAY,DyeColor.LIME,DyeColor.ORANGE,DyeColor.PINK,DyeColor.PURPLE,
+                DyeColor.RED,DyeColor.WHITE,DyeColor.YELLOW);
+        return dyes.get((int)(Math.random()*dyes.size()));
+    }
+
+    public static PatternType randomPattern(){
+        List<PatternType> patterns = Arrays.asList(PatternType.BORDER,PatternType.BRICKS,PatternType.CIRCLE,PatternType.CREEPER,
+                PatternType.CROSS,PatternType.CURLY_BORDER,PatternType.DIAGONAL_LEFT,PatternType.DIAGONAL_UP_LEFT,PatternType.DIAGONAL_RIGHT,
+                PatternType.DIAGONAL_UP_RIGHT,PatternType.FLOWER,PatternType.GLOBE,PatternType.GRADIENT,PatternType.GRADIENT_UP,
+                PatternType.HALF_HORIZONTAL,PatternType.HALF_VERTICAL,PatternType.HALF_HORIZONTAL_BOTTOM,PatternType.HALF_VERTICAL_RIGHT,
+                PatternType.MOJANG,PatternType.PIGLIN,PatternType.RHOMBUS,PatternType.SKULL,PatternType.SQUARE_BOTTOM_LEFT,
+                PatternType.SQUARE_TOP_LEFT, PatternType.SQUARE_BOTTOM_RIGHT,PatternType.SQUARE_TOP_RIGHT,PatternType.TRIANGLE_BOTTOM,
+                PatternType.TRIANGLE_TOP,PatternType.TRIANGLES_BOTTOM,PatternType.TRIANGLES_TOP,PatternType.STRIPE_BOTTOM,PatternType.STRIPE_CENTER,
+                PatternType.STRIPE_TOP,PatternType.STRIPE_BOTTOM,PatternType.STRIPE_RIGHT,PatternType.STRIPE_MIDDLE,PatternType.STRIPE_LEFT,
+                PatternType.STRIPE_DOWNLEFT,PatternType.STRIPE_DOWNRIGHT);
+        return patterns.get((int)(Math.random()* patterns.size()));
+    }
+
+    public static Material randomBannerBase(){
+        List<Material> bases = Arrays.asList(Material.WHITE_BANNER,Material.BLACK_BANNER,Material.BLUE_BANNER,Material.GREEN_BANNER,Material.MAGENTA_BANNER,
+                Material.PINK_BANNER,Material.YELLOW_BANNER,Material.CYAN_BANNER,Material.PURPLE_BANNER,Material.LIGHT_BLUE_BANNER,Material.GRAY_BANNER,
+                Material.LIGHT_GRAY_BANNER,Material.RED_BANNER,Material.LIME_BANNER,Material.ORANGE_BANNER,Material.BROWN_BANNER);
+        return bases.get((int)(Math.random()*bases.size()));
+    }
+
+    public static ItemStack genRandomBanner(){
+        ItemStack banner = new ItemStack(randomBannerBase());
+        BannerMeta meta = (BannerMeta)banner.getItemMeta();
+        List<Pattern> patterns = meta.getPatterns();
+        int r = (int)(Math.random()*4)+2;
+        for(int i=0;i<r;i++) {
+            patterns.add(new Pattern(randomDye(), randomPattern()));
+        }
+        meta.setPatterns(patterns);
+        banner.setItemMeta(meta);
+        return banner;
+    }
+
+    public static boolean hasRoomFor(Inventory inv, ItemStack item){
+        int amount = item.getAmount();
+        if(inv.firstEmpty() < 0){
+            for(ItemStack i:inv){
+                if(i != null)
+                    if (i.isSimilar(item))
+                        if (i.getAmount() + amount <= 64)
+                            amount -= 64 - i.getAmount();
+                if(amount <= 0)
+                    return true;
+            }
+            return false;
+        }
+        return true;
+    }
+
+    public static boolean hasSpace(Location loc, int r){
+        final Location clone = loc.clone();
+        for(int x=-r;x<=r;x++){
+            for(int z=-r;z<=r;z++){
+                for(int y=1;y<=2;y++) {
+                    if(clone.getBlock().getRelative(x, y, z).getType().isCollidable() || loc.getBlock().getType() == Material.LAVA) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    public static boolean isOutside(Location loc, int radius){
+        World world = loc.getWorld();
+        for(int x=-radius;x<=radius;x++){
+            for(int z=-radius;z<=radius;z++){
+                if(world.getHighestBlockAt(x,z).getY()>loc.getY())
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    public static boolean isCrop(Material mat){
+        List<Material> crops = Arrays.asList(
+                Material.POTATO,Material.CARROT,Material.MELON,Material.PUMPKIN,Material.WHEAT,Material.BEETROOT,
+                Material.MELON_SLICE,Material.APPLE,Material.COCOA_BEANS,Material.SWEET_BERRIES);
+        return crops.contains(mat);
+    }
+
+    public static boolean isMineral(Material mat){
+        List<Material> minerals = Arrays.asList(
+                Material.RAW_IRON,Material.RAW_COPPER,Material.RAW_GOLD,Material.LAPIS_LAZULI,Material.REDSTONE,Material.EMERALD,
+                Material.DIAMOND,Material.GOLD_NUGGET,Material.GOLD_INGOT,Material.QUARTZ,Material.NETHERITE_SCRAP
+        );
+        return minerals.contains(mat);
+    }
+
+    public static int getDistance(Player p){
+        return getDistance(Bukkit.getOfflinePlayer(p.getUniqueId()));
+    }
+
+    public static int getDistance(OfflinePlayer p){
+        int total = 0;
+        total += p.getStatistic(Statistic.WALK_ONE_CM);
+        total += p.getStatistic(Statistic.SPRINT_ONE_CM);
+        total += p.getStatistic(Statistic.FLY_ONE_CM);
+        total += p.getStatistic(Statistic.BOAT_ONE_CM);
+        total += p.getStatistic(Statistic.HORSE_ONE_CM);
+        total += p.getStatistic(Statistic.MINECART_ONE_CM);
+        total += p.getStatistic(Statistic.SWIM_ONE_CM);
+        total += p.getStatistic(Statistic.AVIATE_ONE_CM);
+        total += p.getStatistic(Statistic.WALK_ON_WATER_ONE_CM);
+        total += p.getStatistic(Statistic.CLIMB_ONE_CM);
+        total += p.getStatistic(Statistic.STRIDER_ONE_CM);
+        total += p.getStatistic(Statistic.WALK_UNDER_WATER_ONE_CM);
+        return total/100;
+    }
+
+    public static BlockFace getCardinalDirection(Location loc){
+        float yaw = loc.getYaw();
+        if((yaw >= 135 && yaw <= 180) || (yaw >= -180 && yaw < -135))
+            return BlockFace.NORTH;
+        else if(yaw >= -135 && yaw < -45)
+            return BlockFace.EAST;
+        else if(yaw >= -45 && yaw < 45)
+            return BlockFace.SOUTH;
+        else return BlockFace.WEST;
+    }
+
+    public static Location readLocation(FileConfiguration fc, String path){
+        double x = fc.getDouble(path+".x");
+        double y = fc.getDouble(path+".y");
+        double z = fc.getDouble(path+".z");
+        float pitch = 0;
+        float yaw = 0;
+        try{
+            pitch = (float)fc.getDouble(path+".pitch");
+            yaw = (float)fc.getDouble(path+".yaw");
+        }catch(Exception ex){
+
+        }
+        World world = Bukkit.getWorld(fc.getString(path+".world"));
+
+        return new Location(world,x,y,z,pitch,yaw);
+    }
+    public static void saveLocation(Location loc, FileConfiguration fc, String path){
+        fc.set(path+".x",loc.getX());
+        fc.set(path+".y",loc.getY());
+        fc.set(path+".z",loc.getZ());
+        fc.set(path+".pitch",loc.getPitch());
+        fc.set(path+".yaw",loc.getYaw());
+        fc.set(path+".world",loc.getWorld().getName());
+    }
+    public static boolean xor(boolean a, boolean b){
+        return (a||b)&&(!(a&&b));
+    }
+
+    public static void playSound(Player p, Sound sound, float volume, float pitch){
+        if(p == null)
+        {
+            for(Player pl: Bukkit.getOnlinePlayers()) {
+                if (pl != null)
+                    pl.playSound(pl.getLocation(),sound,volume,pitch);
+            }
+        }
+        else  p.playSound(p.getLocation(),sound,volume,pitch);
+    }
+
+    public static void sendGlobalMessage(String msg){
+        for(Player p: Bukkit.getOnlinePlayers())
+            p.sendMessage(msg);
+    }
+
+    public boolean removeItems(Player p, Material mat, int n){
+        try{
+            Inventory inv = p.getInventory();
+            for(ItemStack i:inv){
+                if(i != null){
+                    if(i.getType() == mat) {
+                        if (n > i.getAmount()) {
+                            int temp = i.getAmount();
+                            inv.remove(i);
+                            n -= temp;
+                        } else {
+                            i.setAmount(i.getAmount() - n);
+                            return true;
+                        }
+                    }
+                }
+            }
+        }catch(Exception ex){
+            return false;
+        }
+        return false;
+    }
+
+
 }
